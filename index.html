@@ -1,0 +1,936 @@
+<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>SIQ-AI 3.0 — Mutolaa & Bozor (PWA)</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%230b84ff' width='100' height='100' rx='20'/><text y='70' x='50' text-anchor='middle' font-size='60' fill='white' font-weight='bold'>SIQ</text></svg>" />
+  <meta name="theme-color" content="#0b84ff" />
+  <meta name="description" content="Mutolaa madaniyati va sotsial intellekt rivojlantirish platformasi" />
+  <!-- Tailwind, Chart.js, QR, QR-scan -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.3.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root{
+      --accent:#0b84ff; --card:#ffffff; --muted:#6b7280; --border:#e5e7eb;
+    }
+    body.dark{
+      --card:#1e293b; --muted:#94a3b8; --border:#334155; background:linear-gradient(180deg,#0f172a 0%,#1e293b 100%)!important; color:#f1f5f9;
+    }
+    body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,#f8fafc 0%,#eef2ff 100%);-webkit-font-smoothing:antialiased;transition:all .3s}
+    .card{background:var(--card);border-radius:14px;padding:1rem;box-shadow:0 8px 28px rgba(12,20,40,.06);border:1px solid var(--border);transition:all .3s}
+    .btn{padding:.5rem .9rem;border-radius:.6rem;font-weight:600;cursor:pointer;transition:all .2s;border:none}
+    .btn:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(11,132,255,.2)}
+    .btn:active{transform:translateY(0)}
+    .btn-primary{background:var(--accent);color:#fff}
+    .btn-ghost{background:transparent;border:1px solid var(--border)}
+    .muted{color:var(--muted)}
+    header{backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+    .modal-back{position:fixed;inset:0;background:rgba(2,6,23,.6);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:60}
+    .modal-back.show{display:flex}
+    .modal{width:90%;max-width:720px;background:var(--card);border-radius:12px;padding:1.5rem;border:1px solid var(--border);max-height:90vh;overflow-y:auto}
+    .toast{position:fixed;right:16px;bottom:18px;background:#0f172a;color:#fff;padding:.8rem 1.2rem;border-radius:8px;box-shadow:0 8px 20px rgba(2,6,23,.4);display:none;z-index:80;animation:slideIn .3s}
+    @keyframes slideIn{from{transform:translateX(400px);opacity:0}to{transform:translateX(0);opacity:1}}
+    .toast.show{display:block}
+    .pop{animation:pop .2s ease-out}
+    @keyframes pop{from{transform:translateY(6px);opacity:0}to{transform:none;opacity:1}}
+    .market-pill{background:#e0f2fe;color:#0369a1;padding:.2rem .5rem;border-radius:.3rem;font-size:.75rem;font-weight:600}
+    body.dark .market-pill{background:#1e3a8a;color:#93c5fd}
+    body.dark input,body.dark textarea,body.dark select{background:#334155;border-color:#475569;color:#f1f5f9}
+    input,textarea,select{transition:all .2s;border:1px solid var(--border)}
+    input:focus,textarea:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(11,132,255,.1)}
+    @media(min-width:1024px){main{padding:2rem 3rem}}
+    @media(max-width:640px){.btn{font-size:.875rem;padding:.4rem .7rem}}
+  </style>
+</head>
+<body>
+  <header class="sticky top-0 z-40 bg-white/80 dark:bg-slate-900/80 border-b border-gray-200 dark:border-slate-700">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-4 p-4">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-lg flex items-center justify-center text-white font-bold text-xl" style="background:linear-gradient(135deg,#0ea5e9,#6366f1)">SIQ</div>
+        <div>
+          <div class="text-lg font-semibold">SIQ-AI 3.0</div>
+          <div class="text-xs muted">Mutolaa madaniyati & sotsial intellekt</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="themeToggle" class="btn btn-ghost text-sm">🌙</button>
+        <button id="installBtn" class="btn btn-primary text-sm" style="display:none">📱 O'rnatish</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto py-6 px-4 grid gap-6">
+    <!-- Summary -->
+    <section class="card flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div>
+        <div class="text-sm muted">Bugungi DSI (Daily Social Intelligence)</div>
+        <div id="dsi" class="text-3xl font-bold text-blue-600 dark:text-blue-400">— /100</div>
+        <div class="text-xs muted mt-1">Jurnal, chat va progress asosida hisoblanadi</div>
+      </div>
+      <div class="flex flex-wrap gap-2">
+        <button id="exportAll" class="btn btn-ghost text-sm">📤 Eksport</button>
+        <button id="importAll" class="btn btn-ghost text-sm">📥 Import</button>
+        <input id="importAllFile" type="file" accept="application/json" class="hidden" />
+      </div>
+    </section>
+
+    <div class="grid gap-6 lg:grid-cols-[1fr_360px]">
+      <div class="space-y-6">
+        <!-- Chat -->
+        <section class="card">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div>
+              <h3 class="text-lg font-semibold">🤖 AGI Chat</h3>
+              <div id="llm-badge" class="text-xs muted">LLM: aniqlanmoqda…</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="micBtn" class="btn btn-ghost text-sm" title="Ovozli kiritish">🎙️</button>
+              <button id="clearChat" class="btn btn-ghost text-sm">🗑️ Tozalash</button>
+            </div>
+          </div>
+          <div id="chat-box" class="h-64 overflow-y-auto border rounded-lg p-3 bg-slate-50 dark:bg-slate-800"></div>
+          <div class="mt-3 flex gap-2">
+            <input id="msg" class="flex-1 border rounded-lg px-3 py-2" placeholder="Savolingizni yozing..." />
+            <button id="send" class="btn btn-primary">📨 Yuborish</button>
+          </div>
+        </section>
+
+        <!-- Journal -->
+        <section class="card">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div>
+              <h3 class="text-lg font-semibold">📚 Mutolaa jurnali</h3>
+              <div class="text-xs muted">Kitob → sahifa → refleksiya</div>
+            </div>
+            <div class="text-sm font-semibold text-blue-600 dark:text-blue-400" id="journal-count">0 yozuv</div>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-2">
+            <input id="book" class="border rounded-lg px-3 py-2" placeholder="Kitob nomi" />
+            <input id="pages" type="number" min="1" class="border rounded-lg px-3 py-2" placeholder="Sahifalar" />
+            <textarea id="note" rows="3" class="col-span-2 border rounded-lg px-3 py-2" placeholder="Refleksiya va fikrlaringiz..."></textarea>
+          </div>
+          <div class="mt-3 flex flex-wrap gap-2">
+            <button id="save" class="btn btn-primary">💾 Saqlash</button>
+            <button id="exportJ" class="btn btn-ghost">📤 Eksport</button>
+            <label class="btn btn-ghost cursor-pointer">📥 Import <input id="importJ" type="file" accept="application/json" class="hidden" /></label>
+            <button id="aiSuggest" class="btn btn-ghost ml-auto">✨ AI Tavsiya</button>
+          </div>
+          <ul id="list" class="mt-4 space-y-2"></ul>
+        </section>
+
+        <!-- Market -->
+        <section class="card">
+          <div class="flex items-center justify-between mb-3 flex-wrap gap-2">
+            <div>
+              <h3 class="text-lg font-semibold">🛒 Kitob bozori — SmartSwap</h3>
+              <div class="text-xs muted">Almashish • Hadya • Vaqtincha • Sotish</div>
+            </div>
+            <button id="openAddModal" class="btn btn-primary">➕ E'lon qo'shish</button>
+          </div>
+
+          <div class="mt-4">
+            <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-3">
+              <select id="flt-type" class="border rounded-lg px-3 py-2">
+                <option value="">Barchasi</option>
+                <option value="swap">🔄 Almashish</option>
+                <option value="donate">🎁 Hadya</option>
+                <option value="lend">⏳ Vaqtincha</option>
+                <option value="sell">💰 Sotish</option>
+              </select>
+              <input id="flt-location" class="border rounded-lg px-3 py-2" placeholder="📍 Joylashuv" />
+              <input id="flt-q" class="border rounded-lg px-3 py-2" placeholder="🔍 Qidiruv" />
+              <button id="flt-apply" class="btn btn-primary">Filtrlash</button>
+            </div>
+            <ul id="market-list" class="space-y-3"></ul>
+            <div id="market-empty" class="text-center py-8 muted hidden">
+              <div class="text-4xl mb-2">📚</div>
+              <div>Hozircha e'lonlar yo'q. Birinchi bo'lib qo'shing!</div>
+            </div>
+          </div>
+
+          <div class="mt-4 flex flex-wrap gap-2">
+            <button id="m-export" class="btn btn-ghost">📤 Eksport</button>
+            <label class="btn btn-ghost cursor-pointer">📥 Import <input id="m-import" type="file" accept="application/json" class="hidden" /></label>
+            <button id="m-qr" class="btn btn-primary">📱 Bozor QR</button>
+            <button id="m-scan" class="btn btn-ghost">📷 QR Skan</button>
+          </div>
+
+          <div id="qr-wrap" class="mt-3 flex justify-center"></div>
+          <div id="qr-reader" class="mt-3 hidden border rounded-lg overflow-hidden"></div>
+          <button id="stop-scan" class="btn btn-ghost mt-2 hidden w-full">❌ Skanni to'xtatish</button>
+        </section>
+      </div>
+
+      <!-- Right column -->
+      <aside class="space-y-6">
+        <div class="card">
+          <h4 class="font-semibold mb-3 flex items-center gap-2">
+            <span>📊</span>
+            <span>Sotsial intellekt (Radar)</span>
+          </h4>
+          <canvas id="radar" height="220"></canvas>
+        </div>
+
+        <div class="card">
+          <h4 class="font-semibold mb-3 flex items-center gap-2">
+            <span>📈</span>
+            <span>Haftalik progress</span>
+          </h4>
+          <canvas id="timeline" height="160"></canvas>
+        </div>
+
+        <div class="card muted text-sm">
+          <div class="font-semibold mb-1">👨‍💻 Loyiha muallifi</div>
+          <div>Kushbakov Kamolidin Baxromovich</div>
+          <div class="mt-2 text-xs">© 2025 SIQ-AI</div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- MODALS -->
+  <div id="modalAdd" class="modal-back" aria-hidden="true">
+    <div class="modal pop">
+      <h3 class="text-lg font-semibold mb-3">➕ E'lon qo'shish</h3>
+      <div class="grid sm:grid-cols-2 gap-3">
+        <input id="ad-title" class="border rounded-lg px-3 py-2" placeholder="📖 Kitob nomi" required />
+        <select id="ad-type" class="border rounded-lg px-3 py-2">
+          <option value="swap">🔄 Almashish</option>
+          <option value="donate">🎁 Hadya</option>
+          <option value="lend">⏳ Vaqtincha</option>
+          <option value="sell">💰 Sotish</option>
+        </select>
+        <input id="ad-location" class="border rounded-lg px-3 py-2" placeholder="📍 Joylashuv" />
+        <input id="ad-contact" class="border rounded-lg px-3 py-2" placeholder="📞 Aloqa (tel/Telegram)" />
+        <input id="ad-price" type="number" min="0" class="border rounded-lg px-3 py-2" placeholder="💵 Narx (sotish uchun)" />
+        <input id="ad-days" type="number" min="1" class="border rounded-lg px-3 py-2" placeholder="📅 Kun (vaqtincha uchun)" />
+        <textarea id="ad-desc" class="col-span-2 border rounded-lg px-3 py-2" rows="3" placeholder="📝 Tavsif..."></textarea>
+      </div>
+      <div class="mt-4 flex gap-2 justify-end">
+        <button id="closeAdd" class="btn btn-ghost">❌ Bekor</button>
+        <button id="saveAd" class="btn btn-primary">💾 Saqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTACT modal -->
+  <div id="modalContact" class="modal-back" aria-hidden="true">
+    <div class="modal pop">
+      <h3 class="text-lg font-semibold mb-3">📞 Aloqa ma'lumotlari</h3>
+      <div id="contactBody" class="text-base p-4 bg-blue-50 dark:bg-slate-700 rounded-lg"></div>
+      <div class="mt-4 flex justify-end">
+        <button id="closeContact" class="btn btn-primary">✅ Yopish</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+<script type="module">
+  // ========== PWA install & SW ==========
+  let deferredPrompt;
+  const installBtn = document.getElementById('installBtn');
+  window.addEventListener('beforeinstallprompt', e => { 
+    e.preventDefault(); 
+    deferredPrompt = e; 
+    installBtn.style.display='inline-block'; 
+  });
+  installBtn.onclick = async () => { 
+    if(!deferredPrompt) return; 
+    deferredPrompt.prompt(); 
+    const result = await deferredPrompt.userChoice; 
+    deferredPrompt = null; 
+    installBtn.textContent = result.outcome === 'accepted' ? '✅ O\'rnatildi' : '📱 O\'rnatish';
+    if(result.outcome === 'accepted') setTimeout(() => installBtn.style.display='none', 3000);
+  };
+
+  if('serviceWorker' in navigator){ 
+    navigator.serviceWorker.register('sw.js')
+      .then(() => console.log('✅ Service Worker registered'))
+      .catch(err => console.warn('⚠️ SW registration failed:', err));
+  }
+
+  // ========== Utils ==========
+  const LS = () => JSON.parse(localStorage.getItem('siq3')||'{}');
+  const SS = d => localStorage.setItem('siq3', JSON.stringify(d));
+  if(!localStorage.getItem('siq3')) SS({ 
+    scores:[40,40,40,40,40], 
+    journal:[], 
+    chats:[], 
+    market:[], 
+    timeline:[40,42,45,47,50,52,55] 
+  });
+
+  function toast(msg, t=3000){
+    const el = document.getElementById('toast'); 
+    el.textContent = msg; 
+    el.classList.add('show');
+    setTimeout(()=>{ el.classList.remove('show') }, t);
+  }
+
+  // ========== Charts ==========
+  const radarCtx = document.getElementById('radar').getContext('2d');
+  const radar = new Chart(radarCtx, {
+    type:'radar',
+    data:{ 
+      labels:['Empatiya','Tinglash','Muloqot','Nazorat','Hamkorlik'], 
+      datasets:[{ 
+        label:'Ko\'rsatkich', 
+        data: LS().scores||[40,40,40,40,40], 
+        backgroundColor:'rgba(11,132,255,0.15)', 
+        borderColor:'#0b84ff',
+        borderWidth: 2,
+        pointBackgroundColor:'#0b84ff',
+        pointRadius: 4
+      }]
+    },
+    options:{ 
+      scales:{ r:{ min:0, max:100, ticks:{stepSize:20} }},
+      plugins: { legend: { display: false }}
+    }
+  });
+
+  const timelineCtx = document.getElementById('timeline').getContext('2d');
+  const tline = new Chart(timelineCtx, {
+    type:'line',
+    data:{ 
+      labels:['Du','Se','Chor','Pay','Ju','Sha','Yak'], 
+      datasets:[{ 
+        label:'DSI progress', 
+        data: LS().timeline||[40,42,45,47,50,52,55], 
+        fill:true,
+        backgroundColor:'rgba(11,132,255,0.1)',
+        borderColor:'#0b84ff',
+        borderWidth: 2,
+        tension: 0.4,
+        pointRadius: 4,
+        pointBackgroundColor:'#0b84ff'
+      }]
+    },
+    options:{ 
+      plugins:{ legend:{ display:false }},
+      scales: {
+        y: { min:0, max:100, ticks:{stepSize:20} }
+      }
+    }
+  });
+
+  function pushTimeline(val){ 
+    const s=LS(); 
+    s.timeline=s.timeline||[]; 
+    if(s.timeline.length>=7) s.timeline.shift(); 
+    s.timeline.push(Math.round(val)); 
+    SS(s); 
+    tline.data.datasets[0].data=s.timeline; 
+    tline.update(); 
+  }
+
+  function updateDSI(){
+    const s = LS();
+    const emp = (s.scores||[40,40,40,40,40]).reduce((a,b)=>a+b,0)/5;
+    const journalPts = Math.min((s.journal?.length||0)*2, 30);
+    const chatPts = Math.min((s.chats?.length||0)*0.5, 20);
+    const timelinePts = (s.timeline?.slice(-7).reduce((a,b)=>a+b,0)||0)/7;
+    const total = Math.max(0, Math.min(100, Math.round(emp*0.4 + journalPts*0.3 + chatPts*0.1 + timelinePts*0.2)));
+    s.dsi = total; 
+    SS(s);
+    document.getElementById('dsi').textContent = total + ' / 100';
+    return total;
+  }
+
+  // ========== LLM autodetect ==========
+  let useOllama=false, engine=null;
+  const llmBadge = document.getElementById('llm-badge');
+  
+  async function initLLM(){
+    llmBadge.textContent = 'LLM: tekshirilmoqda...';
+    try{
+      const r = await fetch('http://localhost:11434/api/tags', {signal: AbortSignal.timeout(3000)});
+      if(r.ok){ 
+        useOllama=true; 
+        llmBadge.textContent='LLM: ✅ Ollama (local)'; 
+        return; 
+      }
+    }catch(e){}
+    
+    llmBadge.textContent = 'LLM: 🌐 WebLLM (brauzer)';
+    try{ 
+      const mod = await import('https://esm.run/@mlc-ai/web-llm'); 
+      engine = new mod.WebWorkerClient(); 
+      llmBadge.textContent = 'LLM: ⏳ WebLLM yuklanmoqda...';
+      await engine.reload({ model: 'Llama-3.2-1B-Instruct-q4f16_1-MLC' });
+      llmBadge.textContent = 'LLM: ✅ WebLLM (brauzer)';
+    }catch(e){ 
+      llmBadge.textContent = 'LLM: ⚠️ Mavjud emas';
+      console.warn('WebLLM load failed:', e);
+    }
+  }
+  initLLM();
+
+  async function askLLM(q){
+    if(useOllama){
+      try{
+        const r = await fetch('http://localhost:11434/api/generate', { 
+          method:'POST', 
+          headers:{'Content-Type':'application/json'}, 
+          body: JSON.stringify({ model:'llama3.1:8b', prompt:q, stream:false }),
+          signal: AbortSignal.timeout(30000)
+        });
+        if(r.ok){ 
+          const j = await r.json(); 
+          return (j.response||'').trim(); 
+        }
+      }catch(e){
+        console.warn('Ollama error:', e);
+      }
+    }
+    
+    if(engine){
+      try{
+        const out = await engine.chat.completions.create({ 
+          messages:[{role:'user',content:q}], 
+          temperature:0.7, 
+          max_tokens:256 
+        });
+        return out?.choices?.[0]?.message?.content || 'AI javob topilmadi.';
+      }catch(e){ 
+        console.warn('WebLLM error:', e);
+      }
+    }
+    
+    return '⚠️ AI hozir mavjud emas. Ollama yoki internet ulanishini tekshiring.';
+  }
+
+  // ========== Chat UI ==========
+  const chatBox = document.getElementById('chat-box');
+  const msgInput = document.getElementById('msg');
+  
+  function addMsg(who, txt){
+    const el = document.createElement('div'); 
+    el.className='mb-3 p-2 rounded-lg ' + (who === 'Siz' ? 'bg-blue-100 dark:bg-blue-900 ml-8' : 'bg-gray-100 dark:bg-gray-700 mr-8');
+    el.innerHTML = `
+      <div class="text-xs muted mb-1">${who} • ${new Date().toLocaleTimeString()}</div>
+      <div class="text-sm">${txt}</div>
+    `;
+    chatBox.appendChild(el); 
+    chatBox.scrollTop = chatBox.scrollHeight;
+    const s = LS(); 
+    s.chats = s.chats||[]; 
+    s.chats.push({ who, text: txt, ts: Date.now() }); 
+    SS(s);
+  }
+  
+  // Load chat history
+  (LS().chats||[]).slice(-50).forEach(m=>addMsg(m.who,m.text));
+  
+  document.getElementById('clearChat').onclick = ()=>{ 
+    if(confirm('Chatni tozalaysizmi?')){ 
+      const s=LS(); 
+      s.chats=[]; 
+      SS(s); 
+      chatBox.innerHTML=''; 
+      toast('✅ Chat tozalandi');
+    } 
+  };
+
+  async function sendMessage() {
+    const txt = msgInput.value.trim(); 
+    if(!txt) return;
+    
+    addMsg('Siz', txt); 
+    msgInput.value='';
+    msgInput.disabled = true;
+    
+    const ans = await askLLM(`Siz o'zbek tilida sotsial intellekt murabboysiz. Qisqa, amaliy va do'stona tavsiya bering. Savol: ${txt}`);
+    addMsg('SIQ-AI', ans);
+    msgInput.disabled = false;
+    msgInput.focus();
+    
+    // Heuristic update
+    const inc = [ 
+      /hamdard|tushun|kechira|his/i.test(txt)?6:1, 
+      /tingla|eshit|quloq/i.test(txt)?5:1, 
+      /muloqot|munozara|gapir/i.test(txt)?4:1, 
+      /sabir|nazorat|tinchlant/i.test(txt)?4:1, 
+      /hamkor|jamoa|birga/i.test(txt)?5:1 
+    ];
+    const next = radar.data.datasets[0].data.map((v,i)=>Math.max(0,Math.min(100, v + inc[i])));
+    radar.data.datasets[0].data = next; 
+    radar.update();
+    
+    const s = LS(); 
+    s.scores=next; 
+    SS(s); 
+    const avgScore = Math.round(next.reduce((a,b)=>a+b,0)/5);
+    pushTimeline(avgScore); 
+    updateDSI();
+  }
+
+  document.getElementById('send').onclick = sendMessage;
+  msgInput.addEventListener('keypress', (e) => {
+    if(e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      sendMessage();
+    }
+  });
+
+  // Microphone button (placeholder - needs Web Speech API)
+  document.getElementById('micBtn').onclick = ()=>{ 
+    toast('🎙️ Ovozli kiritish tez orada qo\'shiladi'); 
+  };
+
+  // ========== Journal ==========
+  function renderJ(){
+    const el = document.getElementById('list'); 
+    el.innerHTML=''; 
+    const s=LS();
+    const journals = s.journal||[];
+    
+    if(journals.length === 0) {
+      el.innerHTML = '<li class="text-center py-6 muted">Hozircha yozuvlar yo\'q</li>';
+      document.getElementById('journal-count').textContent = '0 yozuv';
+      return;
+    }
+    
+    journals.slice().reverse().forEach((j, idx)=>{
+      const li = document.createElement('li'); 
+      li.className='p-3 border rounded-lg bg-white dark:bg-slate-800 hover:shadow-md transition-shadow';
+      li.innerHTML = `
+        <div class="flex justify-between items-start gap-2">
+          <div class="flex-1">
+            <div class="font-semibold text-blue-600 dark:text-blue-400">📖 ${j.book}</div>
+            <div class="muted text-xs mt-1">📄 ${j.pages} sahifa • 📅 ${new Date(j.ts).toLocaleDateString()}</div>
+            ${j.note ? `<div class="mt-2 text-sm">${j.note}</div>` : ''}
+          </div>
+          <button class="btn-ghost px-2 py-1 text-xs text-red-600 hover:bg-red-50" onclick="deleteJournal(${journals.length - 1 - idx})">🗑️</button>
+        </div>
+      `;
+      el.appendChild(li);
+    });
+    document.getElementById('journal-count').textContent = journals.length + ' yozuv';
+  }
+
+  window.deleteJournal = (idx) => {
+    if(confirm('Ushbu yozuvni o\'chirmoqchimisiz?')) {
+      const s = LS();
+      s.journal.splice(idx, 1);
+      SS(s);
+      renderJ();
+      updateDSI();
+      toast('🗑️ Yozuv o\'chirildi');
+    }
+  };
+
+  document.getElementById('save').onclick = ()=>{
+    const b=document.getElementById('book').value.trim(); 
+    const p=parseInt(document.getElementById('pages').value||'0',10); 
+    const n=document.getElementById('note').value.trim();
+    
+    if(!b){ toast('⚠️ Kitob nomini kiriting'); return; }
+    if(!p || p < 1){ toast('⚠️ Sahifa sonini kiriting'); return; }
+    
+    const s=LS(); 
+    s.journal=s.journal||[]; 
+    s.journal.push({ book:b, pages:p, note:n, ts: Date.now() }); 
+    SS(s);
+    
+    document.getElementById('book').value=''; 
+    document.getElementById('pages').value=''; 
+    document.getElementById('note').value='';
+    
+    renderJ(); 
+    updateDSI(); 
+    toast('✅ Jurnal saqlandi');
+  };
+
+  document.getElementById('exportJ').onclick = ()=>{ 
+    const data = LS().journal||[];
+    if(data.length === 0) { toast('⚠️ Eksport qilish uchun ma\'lumot yo\'q'); return; }
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); 
+    const url=URL.createObjectURL(blob); 
+    const a=document.createElement('a'); 
+    a.href=url; 
+    a.download=`jurnal-${Date.now()}.json`; 
+    a.click(); 
+    URL.revokeObjectURL(url);
+    toast('📤 Jurnal eksport qilindi');
+  };
+
+  document.getElementById('importJ').onchange = async (e)=>{ 
+    const f=e.target.files?.[0]; 
+    if(!f) return; 
+    const t=await f.text(); 
+    try{ 
+      const data=JSON.parse(t); 
+      if(!Array.isArray(data)) throw new Error('Invalid format');
+      const s=LS(); 
+      s.journal=[...(s.journal||[]), ...data]; 
+      SS(s); 
+      renderJ(); 
+      updateDSI(); 
+      toast(`✅ ${data.length} ta yozuv import qilindi`);
+    }catch{ 
+      toast('❌ Xato JSON format'); 
+    }
+    e.target.value = '';
+  };
+
+  document.getElementById('aiSuggest').onclick = async ()=>{
+    const last = (LS().journal||[]).slice(-1)[0]; 
+    if(!last){ toast('⚠️ Jurnal mavjud emas'); return; }
+    
+    toast('⏳ AI tahlil qilmoqda...');
+    const ans = await askLLM(`Quyidagi kitob o'qish refleksiyasini 1-10 orasida baholang va qisqa maslahat bering:\n\nKitob: ${last.book}\nSahifa: ${last.pages}\nRefleksiya: ${last.note||'(mavjud emas)'}`);
+    addMsg('SIQ-AI', ans); 
+    toast('✅ AI tavsiya qo\'shildi');
+  };
+
+  // ========== Market ==========
+  function renderMarket(filtered){
+    const ml = document.getElementById('market-list'); 
+    const emptyEl = document.getElementById('market-empty');
+    ml.innerHTML=''; 
+    const s=LS();
+    const arr = filtered || (s.market||[]).slice().sort((a,b)=>b.ts-a.ts);
+    
+    if(arr.length === 0) {
+      ml.classList.add('hidden');
+      emptyEl.classList.remove('hidden');
+      return;
+    }
+    
+    ml.classList.remove('hidden');
+    emptyEl.classList.add('hidden');
+    
+    arr.forEach((it, idx)=>{
+      const typeIcon = {swap:'🔄', donate:'🎁', lend:'⏳', sell:'💰'}[it.type] || '📚';
+      const li = document.createElement('li'); 
+      li.className='p-4 border rounded-lg bg-white dark:bg-slate-800 hover:shadow-md transition-all';
+      li.innerHTML = `
+        <div class="flex justify-between items-start gap-3">
+          <div class="flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-lg font-semibold text-blue-600 dark:text-blue-400">${typeIcon} ${it.title}</span>
+              <span class="market-pill">${it.type}</span>
+            </div>
+            ${it.desc ? `<div class="muted text-sm mt-2">${it.desc}</div>` : ''}
+            <div class="muted text-xs mt-2 flex flex-wrap gap-2">
+              ${it.location ? `<span>📍 ${it.location}</span>` : ''}
+              ${it.price ? `<span>💵 ${it.price} so'm</span>` : ''}
+              ${it.days ? `<span>📅 ${it.days} kun</span>` : ''}
+              <span>🕒 ${new Date(it.ts).toLocaleDateString()}</span>
+            </div>
+          </div>
+          <div class="flex flex-col gap-2">
+            <button class="btn btn-primary text-sm contact-btn" data-contact="${it.contact||''}">📞</button>
+            <button class="btn btn-ghost text-sm qr-btn" data-item='${JSON.stringify(it).replace(/'/g, "&apos;")}'>📱</button>
+            <button class="btn btn-ghost text-sm text-red-600 delete-btn" data-idx="${s.market.indexOf(it)}">🗑️</button>
+          </div>
+        </div>
+      `;
+      ml.appendChild(li);
+    });
+    
+    // Event listeners
+    document.querySelectorAll('.contact-btn').forEach(btn => {
+      btn.onclick = () => {
+        const contact = btn.dataset.contact;
+        document.getElementById('contactBody').innerHTML = contact ? 
+          `<div class="font-semibold mb-2">Aloqa:</div><div class="text-lg">${contact}</div>` :
+          '<div class="text-center muted">Aloqa ma\'lumoti ko\'rsatilmagan</div>';
+        document.getElementById('modalContact').classList.add('show');
+      };
+    });
+    
+    document.querySelectorAll('.qr-btn').forEach(btn => {
+      btn.onclick = () => {
+        const item = JSON.parse(btn.dataset.item);
+        const wrap=document.getElementById('qr-wrap'); 
+        wrap.innerHTML='<div class="text-sm muted mb-2">QR kod yaratilmoqda...</div>'; 
+        QRCode.toCanvas(JSON.stringify(item), {width:240, margin:2}, (err,cnv)=>{ 
+          if(err) { 
+            wrap.innerHTML='<div class="text-red-600">❌ QR yaratib bo\'lmadi</div>'; 
+          } else {
+            wrap.innerHTML='';
+            cnv.className='border rounded-lg';
+            wrap.appendChild(cnv);
+            toast('✅ QR kod yaratildi');
+          }
+        });
+      };
+    });
+    
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+      btn.onclick = () => {
+        if(confirm('Ushbu e\'lonni o\'chirmoqchimisiz?')) {
+          const s = LS();
+          s.market.splice(parseInt(btn.dataset.idx), 1);
+          SS(s);
+          renderMarket();
+          toast('🗑️ E\'lon o\'chirildi');
+        }
+      };
+    });
+  }
+
+  // Modal handlers
+  const modalAdd = document.getElementById('modalAdd');
+  document.getElementById('openAddModal').onclick = ()=>{ 
+    modalAdd.classList.add('show'); 
+    modalAdd.setAttribute('aria-hidden','false');
+    document.getElementById('ad-title').focus();
+  };
+  document.getElementById('closeAdd').onclick = ()=>{ 
+    modalAdd.classList.remove('show'); 
+    modalAdd.setAttribute('aria-hidden','true');
+  };
+
+  document.getElementById('saveAd').onclick = ()=>{
+    const title = document.getElementById('ad-title').value.trim();
+    const type = document.getElementById('ad-type').value;
+    const location = document.getElementById('ad-location').value.trim();
+    const contact = document.getElementById('ad-contact').value.trim();
+    const price = Number(document.getElementById('ad-price').value)||null;
+    const days = Number(document.getElementById('ad-days').value)||null;
+    const desc = document.getElementById('ad-desc').value.trim();
+    
+    if(!title){ toast('⚠️ Kitob nomini kiriting'); return; }
+    
+    const s=LS(); 
+    s.market = s.market||[]; 
+    s.market.push({ title, type, location, contact, price, days, desc, ts: Date.now() }); 
+    SS(s);
+    
+    ['ad-title','ad-location','ad-contact','ad-price','ad-days','ad-desc'].forEach(id=>document.getElementById(id).value='');
+    
+    modalAdd.classList.remove('show'); 
+    renderMarket(); 
+    toast('✅ E\'lon saqlandi');
+  };
+
+  // Export/Import market
+  document.getElementById('m-export').onclick = ()=>{ 
+    const data = LS().market||[];
+    if(data.length === 0) { toast('⚠️ Eksport qilish uchun ma\'lumot yo\'q'); return; }
+    const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); 
+    const url=URL.createObjectURL(blob); 
+    const a=document.createElement('a'); 
+    a.href=url; 
+    a.download=`market-${Date.now()}.json`; 
+    a.click(); 
+    URL.revokeObjectURL(url);
+    toast('📤 Bozor eksport qilindi');
+  };
+
+  document.getElementById('m-import').onchange = async (e)=>{ 
+    const f=e.target.files?.[0]; 
+    if(!f) return; 
+    const t=await f.text(); 
+    try{ 
+      const data=JSON.parse(t); 
+      if(!Array.isArray(data)) throw new Error('Invalid format');
+      const s=LS(); 
+      s.market=[...(s.market||[]), ...data]; 
+      SS(s); 
+      renderMarket(); 
+      toast(`✅ ${data.length} ta e'lon import qilindi`);
+    }catch{ 
+      toast('❌ Xato JSON format'); 
+    }
+    e.target.value = '';
+  };
+
+  // Filter
+  document.getElementById('flt-apply').onclick = ()=>{
+    const tp = document.getElementById('flt-type').value;
+    const loc = document.getElementById('flt-location').value.toLowerCase();
+    const q = document.getElementById('flt-q').value.toLowerCase();
+    const s = LS(); 
+    let arr = (s.market||[]).slice().sort((a,b)=>b.ts-a.ts);
+    
+    arr = arr.filter(b => 
+      (!tp || b.type===tp) && 
+      (!loc || (b.location||'').toLowerCase().includes(loc)) && 
+      (!q || (b.title||'').toLowerCase().includes(q) || (b.desc||'').toLowerCase().includes(q))
+    );
+    
+    renderMarket(arr);
+    toast(`🔍 ${arr.length} ta natija topildi`);
+  };
+
+  // QR create & scan
+  document.getElementById('m-qr').onclick = ()=>{ 
+    const data = LS().market||[];
+    if(data.length === 0) { toast('⚠️ Bozorda e\'lon yo\'q'); return; }
+    const w=document.getElementById('qr-wrap'); 
+    w.innerHTML='<div class="text-sm muted">Barcha e\'lonlar uchun QR yaratilmoqda...</div>'; 
+    QRCode.toCanvas(JSON.stringify(data), {width:280, margin:2}, (err,cnv)=>{ 
+      if(err) {
+        w.innerHTML='<div class="text-red-600">❌ QR xato</div>';
+      } else {
+        w.innerHTML='';
+        cnv.className='border rounded-lg shadow-lg';
+        w.appendChild(cnv);
+        toast('✅ Bozor QR kodi yaratildi');
+      }
+    }); 
+  };
+
+  let scanner = null;
+  document.getElementById('m-scan').onclick = ()=>{
+    const rd = document.getElementById('qr-reader'); 
+    const stopBtn = document.getElementById('stop-scan');
+    rd.classList.remove('hidden');
+    stopBtn.classList.remove('hidden');
+    
+    scanner = new Html5Qrcode("qr-reader");
+    scanner.start(
+      { facingMode: "environment" }, 
+      { fps:10, qrbox:250 }, 
+      (text)=>{ 
+        try{ 
+          const data = JSON.parse(text); 
+          const s=LS(); 
+          
+          if(Array.isArray(data)) {
+            s.market=[...(s.market||[]), ...data]; 
+            toast(`✅ ${data.length} ta e'lon import qilindi`);
+          } else if(data.title) {
+            s.market=[...(s.market||[]), data]; 
+            toast('✅ 1 ta e\'lon import qilindi');
+          } else {
+            throw new Error('Invalid data');
+          }
+          
+          SS(s); 
+          renderMarket(); 
+          scanner.stop(); 
+          rd.classList.add('hidden');
+          stopBtn.classList.add('hidden');
+        }catch{ 
+          toast('❌ QR ma\'lumoti noto\'g\'ri'); 
+        } 
+      }, 
+      ()=>{}
+    ).catch(()=>{
+      toast('❌ Kamera ruxsati kerak');
+      rd.classList.add('hidden');
+      stopBtn.classList.add('hidden');
+    });
+  };
+
+  document.getElementById('stop-scan').onclick = ()=>{
+    if(scanner) {
+      scanner.stop();
+      document.getElementById('qr-reader').classList.add('hidden');
+      document.getElementById('stop-scan').classList.add('hidden');
+      toast('⏸️ Skan to\'xtatildi');
+    }
+  };
+
+  // Contact modal close
+  document.getElementById('closeContact').onclick = ()=>{ 
+    document.getElementById('modalContact').classList.remove('show');
+  };
+
+  // Export/Import ALL
+  document.getElementById('exportAll').onclick = ()=>{ 
+    const s=LS(); 
+    const blob=new Blob([JSON.stringify(s,null,2)],{type:'application/json'}); 
+    const url=URL.createObjectURL(blob); 
+    const a=document.createElement('a'); 
+    a.href=url; 
+    a.download=`siq3-backup-${Date.now()}.json`; 
+    a.click(); 
+    URL.revokeObjectURL(url);
+    toast('📤 Barcha ma\'lumotlar eksport qilindi');
+  };
+
+  document.getElementById('importAll').onclick = ()=>{ 
+    document.getElementById('importAllFile').click(); 
+  };
+
+  document.getElementById('importAllFile').onchange = async (e)=>{ 
+    const f=e.target.files?.[0]; 
+    if(!f) return; 
+    const t=await f.text(); 
+    try{ 
+      const data=JSON.parse(t); 
+      if(confirm('Barcha ma\'lumotlarni import qilmoqchimisiz? (Joriy ma\'lumotlar saqlanadi)')) {
+        const s=LS();
+        s.journal = [...(s.journal||[]), ...(data.journal||[])];
+        s.market = [...(s.market||[]), ...(data.market||[])];
+        s.chats = [...(s.chats||[]), ...(data.chats||[])];
+        if(data.scores) s.scores = data.scores;
+        if(data.timeline) s.timeline = data.timeline;
+        SS(s);
+        
+        renderJ(); 
+        renderMarket(); 
+        radar.data.datasets[0].data = s.scores;
+        radar.update();
+        tline.data.datasets[0].data = s.timeline;
+        tline.update();
+        updateDSI();
+        
+        chatBox.innerHTML='';
+        (s.chats||[]).slice(-50).forEach(m=>addMsg(m.who,m.text));
+        
+        toast('✅ Ma\'lumotlar import qilindi');
+      }
+    }catch{ 
+      toast('❌ Xato JSON format'); 
+    }
+    e.target.value = '';
+  };
+
+  // Theme toggle
+  const themeBtn = document.getElementById('themeToggle');
+  const saved = localStorage.getItem('siq-theme');
+  if(saved==='dark') {
+    document.body.classList.add('dark');
+    themeBtn.textContent = '☀️';
+  }
+  
+  themeBtn.onclick = ()=>{ 
+    document.body.classList.toggle('dark'); 
+    const isDark = document.body.classList.contains('dark');
+    themeBtn.textContent = isDark ? '☀️' : '🌙';
+    localStorage.setItem('siq-theme', isDark ? 'dark' : 'light');
+    toast(isDark ? '🌙 Dark mode' : '☀️ Light mode');
+  };
+
+  // Modal click outside to close
+  document.querySelectorAll('.modal-back').forEach(m=>{
+    m.addEventListener('click', (e)=>{ 
+      if(e.target===m){ 
+        m.classList.remove('show'); 
+      }
+    });
+  });
+
+  // Initialize
+  window.addEventListener('load', ()=>{ 
+    renderJ(); 
+    renderMarket(); 
+    updateDSI();
+    toast('👋 Xush kelibsiz!', 2000);
+  });
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if(e.ctrlKey || e.metaKey) {
+      if(e.key === 's') {
+        e.preventDefault();
+        document.getElementById('exportAll').click();
+      }
+    }
+  });
+</script>
+</body>
+</html>
